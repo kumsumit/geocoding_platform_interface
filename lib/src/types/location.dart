@@ -41,6 +41,47 @@ class Location {
   final DateTime? timestamp;
 
   // ---------------------------------------------------------------------------
+  // Serialization
+  // ---------------------------------------------------------------------------
+
+  /// Converts this [Location] into a serializable map.
+  ///
+  /// The returned map contains:
+  /// - `'latitude'` (double)
+  /// - `'longitude'` (double)
+  /// - `'timestamp'` (milliseconds since epoch in UTC, or null)
+  ///
+  /// This map format is compatible with [Location.fromMap].
+  ///
+  /// If [includeNulls] is `false`, fields with `null` values
+  /// will be omitted from the returned map.
+  Map<String, dynamic> toMap({bool includeNulls = true}) {
+    final map = <String, dynamic>{
+      'latitude': latitude,
+      'longitude': longitude,
+      'timestamp': timestamp?.millisecondsSinceEpoch,
+    };
+
+    if (!includeNulls) {
+      map.removeWhere((key, value) => value == null);
+    }
+
+    return map;
+  }
+
+  /// Converts a list of [Location] objects into a list of maps.
+  ///
+  /// The returned list is non-growable.
+  static List<Map<String, dynamic>> toMaps(
+    List<Location> locations, {
+    bool includeNulls = true,
+  }) {
+    return locations
+        .map((location) => location.toMap(includeNulls: includeNulls))
+        .toList(growable: false);
+  }
+
+  // ---------------------------------------------------------------------------
   // Deserialization
   // ---------------------------------------------------------------------------
 
@@ -72,9 +113,6 @@ class Location {
   /// - `null`, in which case an empty list is returned, or
   /// - A `List` of map objects compatible with [Location.fromMap].
   ///
-  /// This method is typically used to convert data returned from a
-  /// [MethodChannel] call into strongly typed [Location] instances.
-  ///
   /// The returned list is non-growable.
   static List<Location> fromMaps(dynamic maps) {
     if (maps == null) {
@@ -97,7 +135,9 @@ class Location {
   ///
   /// Returns a UTC [DateTime] if conversion succeeds.
   static DateTime? _parseTimestamp(dynamic value) {
-    if (value == null) return null;
+    if (value == null) {
+      return null;
+    }
 
     return DateTime.fromMillisecondsSinceEpoch(
       (value as num).toInt(),
